@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Sports Voice Chatbot · Gemini AI &amp; Accuracy Tracker</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="header-top">
+        <div>
+          <h1>🏆 SportsGPT Voice Assistant</h1>
+          <div class="tag">ChatGPT-style AI built exclusively for sports — powered by your Gemini API key with voice &amp; accuracy scoring.</div>
+        </div>
+        <div class="header-actions">
+          <button id="open-accuracy" class="pill-btn accuracy-pill" title="Open Model Accuracy Dashboard">
+            📊 Accuracy: <strong id="header-accuracy-val">—</strong>
+          </button>
+          <button id="open-settings" class="pill-btn" title="Gemini API Key &amp; Voice Settings">
+            ⚙️ Settings
+          </button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="tabs" id="tabs"></div>
+        <div class="mode-switch">
+          <label class="mode-label" for="engine-select">Engine:</label>
+          <select id="engine-select" aria-label="Model engine">
+            <option value="gemini">Gemini AI</option>
+            <option value="local">Local NLP (Offline)</option>
+          </select>
+          <span id="model-badge" class="model-badge">gemini-3.8-flash</span>
+        </div>
+      </div>
+
+      <div class="voice-bar">
+        <div class="voice-status" id="voice-status">
+          <span class="voice-dot" id="voice-dot"></span>
+          <span id="voice-status-text">Voice ready — tap 🎤 or enable Hands-Free</span>
+        </div>
+        <div class="voice-controls">
+          <button id="handsfree-btn" class="mini-btn" aria-pressed="false" title="Continuous voice conversation mode">
+            🎙️ Hands-Free: OFF
+          </button>
+          <button id="spk-btn" class="mini-btn on" aria-pressed="true" title="Toggle spoken voice replies">
+            🔊 Voice Replies: ON
+          </button>
+          <button id="stop-spk-btn" class="mini-btn hidden" title="Stop speaking">
+            ⏹️ Stop
+          </button>
+          <button id="clr-btn" class="mini-btn ghost">Clear</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="api-banner" class="api-banner hidden">
+      <span>🔑 <strong>Connect Gemini AI:</strong> Paste your free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> API key so every question goes through Gemini.</span>
+      <div class="banner-key-form">
+        <input id="quick-api-key" type="password" placeholder="Paste Gemini API key (AIza...)" autocomplete="off" />
+        <button id="quick-connect-key" class="mini-btn on" type="button">Connect Gemini</button>
+        <button id="banner-add-key" class="mini-btn" type="button">Settings</button>
+      </div>
+    </div>
+
+    <main id="chat" aria-live="polite"></main>
+
+    <footer>
+      <button class="ib" id="mic" title="Speak your question" aria-label="Microphone">🎤</button>
+      <input id="q" placeholder="Ask a sports question or tap 🎤 to talk…" autocomplete="off" />
+      <button class="send" id="send">Send</button>
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="settings-title">⚙️ Gemini &amp; Voice Settings</h2>
+        <button class="close-btn" data-close="settings-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="api-key-input">Free Gemini API Key</label>
+          <div class="input-row">
+            <input id="api-key-input" type="password" placeholder="AIza..." autocomplete="off" />
+            <button id="toggle-key-vis" class="mini-btn" type="button">Show</button>
+          </div>
+          <small class="help">
+            Get a free API key from
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
+            Saved locally in your browser (or optionally written to <code>.env</code>).
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="model-select">Gemini Model</label>
+          <div class="input-row">
+            <select id="model-select"></select>
+            <button id="refresh-models-btn" class="mini-btn" type="button">Refresh Models</button>
+          </div>
+          <small id="model-status" class="help"></small>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="tts-voice-select">Assistant Voice</label>
+            <select id="tts-voice-select"></select>
+          </div>
+          <div class="field">
+            <label for="tts-rate-input">Speech Speed: <span id="tts-rate-val">1.0x</span></label>
+            <input id="tts-rate-input" type="range" min="0.7" max="1.5" step="0.05" value="1.0" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="stt-lang-select">Speech Recognition Language</label>
+            <select id="stt-lang-select">
+              <option value="en-US">English (US)</option>
+              <option value="en-IN">English (India)</option>
+              <option value="en-GB">English (UK)</option>
+              <option value="en-AU">English (Australia)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="theme-select">Theme</label>
+            <select id="theme-select">
+              <option value="light">White &amp; Blue (Default)</option>
+              <option value="dark">Dark Navy &amp; Blue</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="save-env-btn" class="mini-btn" type="button" title="Persist key to local .env file">Save Key to .env</button>
+        <button id="save-settings-btn" class="send" type="button">Save &amp; Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Accuracy Evaluation Modal -->
+  <div id="accuracy-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="accuracy-title">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2 id="accuracy-title">📊 Model Accuracy Score &amp; Benchmark</h2>
+        <button class="close-btn" data-close="accuracy-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="help">
+          Measure real factual accuracy against a curated ground-truth sports test suite (rules, history, tournaments &amp; records), plus track your live session 👍/👎 accuracy.
+        </p>
+
+        <div class="eval-toolbar">
+          <select id="eval-mode-select" aria-label="Evaluation target">
+            <option value="gemini">Evaluate Gemini AI</option>
+            <option value="local">Evaluate Local NLP Baseline</option>
+          </select>
+          <select id="eval-limit-select" aria-label="Number of benchmark questions">
+            <option value="6">Quick Benchmark (6 questions)</option>
+            <option value="16" selected>Full Benchmark (16 questions)</option>
+          </select>
+          <button id="run-eval-btn" class="send" type="button">Run Accuracy Test</button>
+        </div>
+
+        <div id="eval-progress" class="eval-progress hidden">Running benchmark evaluation… please wait.</div>
+
+        <div class="kpi-grid" id="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Benchmark Accuracy</div>
+            <div class="kpi-val" id="kpi-accuracy">—</div>
+            <div class="kpi-sub" id="kpi-passrate">Not run yet</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Avg Model Confidence</div>
+            <div class="kpi-val" id="kpi-confidence">—</div>
+            <div class="kpi-sub" id="kpi-latency">Latency: —</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Session User Rating</div>
+            <div class="kpi-val" id="kpi-session">—</div>
+            <div class="kpi-sub" id="kpi-session-sub">0 ratings yet</div>
+          </div>
+        </div>
+
+        <div id="sport-breakdown" class="sport-breakdown hidden"></div>
+
+        <details class="custom-case-box">
+          <summary>+ Add Custom Accuracy Test Case</summary>
+          <div class="custom-case-form">
+            <input id="custom-q" placeholder="Question (e.g., Who won the 2011 Cricket World Cup?)" />
+            <input id="custom-ans" placeholder="Required keywords comma-separated (e.g., india, 2011)" />
+            <button id="add-custom-case" class="mini-btn on" type="button">Add Case</button>
+          </div>
+          <div id="custom-cases-list" class="help"></div>
+        </details>
+
+        <div id="eval-results-wrap" class="eval-results-wrap hidden">
+          <table class="eval-table">
+            <thead>
+              <tr>
+                <th>Sport</th>
+                <th>Question</th>
+                <th>Expected Fact</th>
+                <th>Model Answer</th>
+                <th>Accuracy</th>
+              </tr>
+            </thead>
+            <tbody id="eval-results-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
